@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clock Widget</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f3;
+    --text: #1a1a1a;
+    --muted: #9b9b9b;
+    --accent: #e8e4dc;
+    --border: rgba(0,0,0,0.08);
+    --dot: #d4a373;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    overflow: hidden;
+  }
+
+  .widget {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 36px;
+    min-width: 260px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.06), 0 0 0 1px rgba(255,255,255,0.8) inset;
+    animation: fadeIn 0.6s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .greeting {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    margin-bottom: 10px;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.2s ease forwards;
+  }
+
+  .time {
+    font-family: 'DM Serif Display', serif;
+    font-size: 56px;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -2px;
+    position: relative;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.35s ease forwards;
+  }
+
+  .time .colon {
+    display: inline-block;
+    animation: blink 1s step-start infinite;
+    opacity: 1;
+    margin: 0 1px;
+    color: var(--dot);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
+  }
+
+  .seconds {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.5s ease forwards;
+  }
+
+  .divider {
+    width: 32px;
+    height: 1px;
+    background: var(--border);
+    margin: 16px auto;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.55s ease forwards;
+  }
+
+  .date {
+    font-family: 'DM Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.65s ease forwards;
+  }
+
+  .date .today-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    background: var(--dot);
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+  }
+
+  .day-bar {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 16px;
+    opacity: 0;
+    animation: fadeIn 0.6s 0.75s ease forwards;
+  }
+
+  .day {
+    font-size: 9px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 4px 5px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .day.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="greeting" id="greeting">Bonjour</div>
+  <div class="time">
+    <span id="h">--</span><span class="colon">:</span><span id="m">--</span>
+  </div>
+  <div class="seconds" id="s">-- s</div>
+  <div class="divider"></div>
+  <div class="date"><span class="today-dot"></span><span id="dateStr">---</span></div>
+  <div class="day-bar" id="dayBar"></div>
+</div>
+
+<script>
+const DAYS_FR   = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const MONTHS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function greeting(h){
+  if(h < 5)  return 'Bonne nuit 🌙';
+  if(h < 12) return 'Bonjour ☀️';
+  if(h < 18) return 'Bon après-midi 🌤';
+  return 'Bonsoir 🌆';
+}
+
+function buildDayBar(today){
+  const bar = document.getElementById('dayBar');
+  bar.innerHTML = '';
+  // Lun → Dim (index 1→0)
+  const order = [1,2,3,4,5,6,0];
+  order.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'day' + (d === today ? ' active' : '');
+    el.textContent = DAYS_FR[d];
+    bar.appendChild(el);
+  });
+}
+
+function tick(){
+  const now  = new Date();
+  const h    = now.getHours();
+  const m    = now.getMinutes();
+  const s    = now.getSeconds();
+  const day  = now.getDay();
+  const date = now.getDate();
+  const mon  = now.getMonth();
+  const yr   = now.getFullYear();
+
+  document.getElementById('h').textContent       = pad(h);
+  document.getElementById('m').textContent       = pad(m);
+  document.getElementById('s').textContent       = pad(s) + ' s';
+  document.getElementById('greeting').textContent = greeting(h);
+  document.getElementById('dateStr').textContent  =
+    `${DAYS_FR[day]} ${date} ${MONTHS_FR[mon]} ${yr}`;
+
+  buildDayBar(day);
+}
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
